@@ -54,6 +54,15 @@ const stage = $('stage'), maraca = $('maraca');
 const say = (title, hint) => { $('title').textContent = title; $('hint').textContent = hint; };
 const isPhone = matchMedia('(pointer: coarse)').matches;
 
+// Visit counter: adds one to a number, sends no data about the visitor. See README.md.
+function count(what) {
+  if (location.hostname === 'localhost') return;
+  fetch(`https://abacus.jasoncameron.dev/hit/uxdaniel-maraca/${what}`,
+    { credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true }).catch(() => {});
+}
+count('visitas');
+let shaken = false;
+
 let ctx, node, starting = false, hasSensor = false, wakeLock;
 let swing = 0, swingV = 0, push = 0;
 
@@ -67,6 +76,7 @@ function onMotion(e) {
   if (!a || a.x === null) return;
   hasSensor = true;
   feed(a.x, a.y, a.z);
+  if (!shaken && Math.hypot(a.x, a.y, a.z) > 20) { shaken = true; count('sacudidas'); }
 }
 
 // Without a motion sensor (a computer), moving the pointer shakes the maraca.

@@ -10,3 +10,13 @@ El timbre de los granos sale del espectro de una grabación real de dominio púb
 [Maracas.ogg](https://commons.wikimedia.org/wiki/File:Maracas.ogg), Wikimedia Commons.
 
 No hay build ni dependencias. El sensor solo funciona por HTTPS.
+
+## Contador
+
+La página suma en [Abacus](https://abacus.jasoncameron.dev), un servicio externo gratuito. No muestra
+el número. Para verlo:
+
+- Veces que se abrió: https://abacus.jasoncameron.dev/get/uxdaniel-maraca/visitas
+- Veces que se sacudió (una por apertura): https://abacus.jasoncameron.dev/get/uxdaniel-maraca/sacudidas
+
+Cualquiera que tenga estos enlaces puede ver los números. Un contador se borra tras unos 6 meses sin visitas.
