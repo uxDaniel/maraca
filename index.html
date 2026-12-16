@@ -5,46 +5,86 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Maraca</title>
 <meta name="description" content="Sacude el celular y suena como una maraca.">
-<meta name="theme-color" content="#f5b81f">
+<meta name="theme-color" content="#0d1b45">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M15 18h3v13h-3z' fill='%235a2a12'/><ellipse cx='16.5' cy='11' rx='9' ry='10' fill='%23cf2e1e'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M15 18h3v13h-3z' fill='%238a4a1f'/><ellipse cx='16.5' cy='11' rx='9' ry='10' fill='%23ce1126'/><path d='M8 10h17v4H8z' fill='%23fcd116'/></svg>">
 <style>
   * { box-sizing: border-box; margin: 0; }
-  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: #f5b81f; }
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: #0d1b45; }
   #stage {
-    position: fixed; inset: 0; width: 100%; border: 0; padding: max(24px, env(safe-area-inset-top)) 24px max(28px, env(safe-area-inset-bottom));
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh;
-    background: #f5b81f; color: #3b1608; font: inherit; font-family: system-ui, sans-serif; text-align: center;
+    position: fixed; inset: 0; width: 100%; border: 0; padding: calc(74px + env(safe-area-inset-top)) 24px calc(128px + env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; overflow: hidden;
+    background: linear-gradient(#0d1b45, #23306b 62%, #3d3a78); color: #fff3d6; font: inherit; font-family: system-ui, sans-serif; text-align: center;
     touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; cursor: pointer;
   }
-  #stage:focus-visible { outline: 4px solid #3b1608; outline-offset: -10px; }
-  #maraca { height: 62vh; height: 62dvh; min-height: 0; flex: 0 1 auto; will-change: transform; transform-origin: 50% 85%; }
+  #stage:focus-visible { outline: 4px solid #fcd116; outline-offset: -10px; }
+  #maraca { position: relative; height: 54vh; height: 54dvh; min-height: 0; flex: 0 1 auto; will-change: transform; transform-origin: 50% 85%; }
   #title { display: block; font-size: clamp(30px, 9vmin, 56px); font-weight: 850; letter-spacing: -.02em; line-height: 1.05; }
   #hint { display: block; margin-top: 10px; font-size: 18px; line-height: 1.4; max-width: 32ch; min-height: 2.8em; text-wrap: balance; }
+  #words { position: relative; }
+  .row { position: absolute; left: 50%; display: flex; transform: translateX(-50%); pointer-events: none; }
+  .row svg { flex: none; display: block; }
+  #lights { top: env(safe-area-inset-top); }
+  #lights svg { width: 216px; height: 84px; }
+  #lights .halo { opacity: calc(.35 + .65 * var(--glow, 0)); }
+  #hills { position: absolute; left: 0; bottom: 0; width: 100%; height: 34%; }
+  #faroles { bottom: calc(10px + env(safe-area-inset-bottom)); gap: 22px; }
+  #faroles svg { width: 62px; height: 104px; overflow: visible; }
+  .flame { transform-origin: 31px 74px; animation: flicker 1.7s ease-in-out infinite alternate; }
+  #faroles svg:nth-child(3n) .flame { animation-duration: 1.3s; }
+  #faroles svg:nth-child(3n+1) .flame { animation-duration: 2.1s; }
+  @keyframes flicker { 0% { transform: scale(1, .9); } 40% { transform: scale(.92, 1.08); } 100% { transform: scale(1.04, .97); } }
+  @media (prefers-reduced-motion: reduce) { .flame { animation: none; } }
   @media (orientation: landscape) and (max-height: 500px) {
-    #stage { flex-direction: row; gap: 8vw; }
-    #maraca { height: 84vh; }
+    #stage { flex-direction: row; gap: 8vw; padding-block: 40px 20px; }
+    #maraca { height: 78vh; }
+    #faroles { display: none; }
   }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <radialGradient id="halo"><stop stop-color="#fff" stop-opacity=".95"/><stop offset=".3" stop-color="#ffe9a8" stop-opacity=".5"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>
+  <symbol id="string" viewBox="0 0 216 84">
+    <path d="M0 10q108 66 216 0" fill="none" stroke="#071029" stroke-width="3"/>
+    <g id="bulbs"></g>
+  </symbol>
+  <symbol id="farol" viewBox="0 0 62 104" overflow="visible">
+    <circle cx="31" cy="60" r="56" fill="url(#halo)" opacity=".45"/>
+    <path d="M20 18q11-22 22 0" fill="none" stroke="#071029" stroke-width="3"/>
+    <path d="M8 18h46l4 10H4z" fill="currentColor"/>
+    <path d="M6 28h50v66H6z" fill="currentColor"/>
+    <path d="M13 35h36v52H13z" fill="#ffe7a0"/>
+    <path d="M27 66h8v21h-8z" fill="#fffaf0"/>
+    <path d="M13 35h10L13 47zM49 35H39l10 12zM13 87V75l10 12zM49 87V75L39 87z" fill="currentColor"/>
+    <path d="M3 94h56v8H3z" fill="currentColor"/>
+  </symbol>
+</svg>
 <button id="stage" type="button">
+  <svg id="hills" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 90L60 40l50 38 62-70 70 78 46-36 60 44 52-30v136H0z" fill="#1b2a5e"/>
+    <path d="M0 130q60-50 130-18t130-6 140 4v90H0z" fill="#0f4a3c"/>
+    <path d="M0 165q100-30 200-8t200-6v49H0z" fill="#0a3229"/>
+  </svg>
+  <span id="lights" class="row" aria-hidden="true"></span>
+  <span id="faroles" class="row" aria-hidden="true"></span>
   <svg id="maraca" viewBox="0 0 200 420" aria-hidden="true">
-    <rect x="89" y="205" width="22" height="200" rx="10" fill="#5a2a12"/>
-    <path d="M82 222h36l-4 26H86z" fill="#3b1608"/>
+    <rect x="89" y="205" width="22" height="200" rx="10" fill="#8a4a1f"/>
     <clipPath id="g"><path d="M100 10c52 0 84 44 84 98 0 62-44 112-66 120H82C60 220 16 170 16 108 16 54 48 10 100 10z"/></clipPath>
     <g clip-path="url(#g)">
-      <path d="M0 0h200v240H0z" fill="#cf2e1e"/>
-      <path d="M0 84q100 34 200 0v52q-100 34-200 0z" fill="#0f6b5c"/>
-      <path d="M0 84q100 34 200 0M0 136q100 34 200 0" fill="none" stroke="#fff3d6" stroke-width="7"/>
-      <polyline points="4,120 20,107 36,129 52,114 68,134 84,118 100,136 116,118 132,134 148,114 164,129 180,107 196,120" fill="none" stroke="#f5b81f" stroke-width="6" stroke-linejoin="round"/>
-      <path d="M60 190q40 14 80 0" fill="none" stroke="#fff3d6" stroke-width="6"/>
-      <path d="M46 70q10-34 40-42" fill="none" stroke="#fff3d6" stroke-width="8" stroke-linecap="round" opacity=".75"/>
+      <path d="M0 0h200v240H0z" fill="#ce1126"/>
+      <path d="M0 78q100 34 200 0v64q-100 34-200 0z" fill="#f6e3b4"/>
+      <path d="M-20 74.5L-10 93.4L0 82.0zM0 82.0L10 100.2L20 88.1zM20 88.1L30 105.7L40 92.9zM40 92.9L50 109.8L60 96.3zM60 96.3L70 112.5L80 98.3zM80 98.3L90 113.8L100 99.0zM100 99.0L110 113.8L120 98.3zM120 98.3L130 112.5L140 96.3zM140 96.3L150 109.8L160 92.9zM160 92.9L170 105.7L180 88.1zM180 88.1L190 100.2L200 82.0zM200 82.0L210 93.4L220 74.5zM-20 130.5L-10 119.4L0 138.0zM0 138.0L10 126.2L20 144.1zM20 144.1L30 131.7L40 148.9zM40 148.9L50 135.8L60 152.3zM60 152.3L70 138.5L80 154.3zM80 154.3L90 139.8L100 155.0zM100 155.0L110 139.8L120 154.3zM120 154.3L130 138.5L140 152.3zM140 152.3L150 135.8L160 148.9zM160 148.9L170 131.7L180 144.1zM180 144.1L190 126.2L200 138.0zM200 138.0L210 119.4L220 130.5zM-6 110.0l6-8 6 8-6 8zM14 116.1l6-8 6 8-6 8zM34 120.9l6-8 6 8-6 8zM54 124.3l6-8 6 8-6 8zM74 126.3l6-8 6 8-6 8zM94 127.0l6-8 6 8-6 8zM114 126.3l6-8 6 8-6 8zM134 124.3l6-8 6 8-6 8zM154 120.9l6-8 6 8-6 8zM174 116.1l6-8 6 8-6 8zM194 110.0l6-8 6 8-6 8z" fill="#1c120c"/>
+      <path d="M0 78q100 34 200 0M0 142q100 34 200 0" fill="none" stroke="#fcd116" stroke-width="6"/>
+      <path d="M46 66q10-32 40-40" fill="none" stroke="#fff3d6" stroke-width="8" stroke-linecap="round" opacity=".75"/>
     </g>
+    <path d="M94 236l-22 62 17-7 9 15 6-64zM106 236l22 62-17-7-9 15-6-64z" fill="#0c7a4d"/>
+    <path d="M100 232C70 200 42 206 44 232s30 28 56 0zM100 232c30-32 58-26 56 0s-30 28-56 0z" fill="#12a066"/>
+    <rect x="88" y="219" width="24" height="26" rx="8" fill="#fcd116"/>
   </svg>
-  <span role="status">
+  <span role="status" id="words">
     <span id="title">Toca para empezar</span>
-    <span id="hint">Después sacude el celular como una maraca.</span>
+    <span id="hint">Sacude el celular y arranca la novena.</span>
   </span>
 </button>
 
@@ -120,7 +160,7 @@ async function start() {
     addEventListener('devicemotion', onMotion);
     addEventListener('pointermove', onPointer);
     keepAwake();
-    say('¡Sacúdelo!', 'Sube el volumen y agarra bien el celular.');
+    say('¡Tutaina, tuturumá!', 'Sube el volumen, agarra bien el celular y sacúdelo.');
     setTimeout(() => {
       if (hasSensor) return;
       if (isPhone) say('No llega el movimiento', 'Abre esta página directamente en Safari o Chrome, no dentro de otra app.');
@@ -142,11 +182,27 @@ document.addEventListener('visibilitychange', () => {
   else { ctx.resume(); keepAwake(); }
 });
 
+// Decoration: enough lights and lanterns for any screen width.
+const colors = ['#fcd116', '#2f6fe0', '#ef2b3d'];
+$('bulbs').innerHTML = [0, 1, 2, 3, 4, 5].map(i => {
+  const u = (i + .5) / 6, x = 216 * u, y = 12 + 132 * u * (1 - u);
+  return `<path d="M${x - 4} ${y - 4}h8v7h-8z" fill="#071029"/><ellipse cx="${x}" cy="${y + 11}" rx="6.5" ry="9" fill="${colors[i % 3]}"/>`;
+}).join('');
+const halos = [0, 1, 2, 3, 4, 5].map(i => {
+  const u = (i + .5) / 6;
+  return `<circle cx="${216 * u}" cy="${23 + 132 * u * (1 - u)}" r="19" fill="url(#halo)"/>`;
+}).join('');
+$('lights').innerHTML = `<svg><use href="#string"/><g class="halo">${halos}</g></svg>`.repeat(13);
+$('faroles').innerHTML = Array.from({ length: 33 }, (_, i) =>
+  `<svg style="color:${['#fcd116', '#2456c4', '#ce1126'][i % 3]}"><use href="#farol"/><path class="flame" d="M31 44q11 15 0 24-11-9 0-24z" fill="#f47a12"/></svg>`).join('');
+
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-let before = 0;
+let before = 0, glow = 0;
 (function draw(t) {
   const dt = Math.min(0.032, (t - before) / 1000 || 0); before = t;
   const force = Math.max(-40, Math.min(40, push)) * -45;
+  const g = Math.max(glow * 0.94, Math.min(1, Math.abs(push) / 30));
+  if (Math.abs(g - glow) > 0.004) $('lights').style.setProperty('--glow', (glow = g).toFixed(2));
   push *= 0.85;
   swingV += (force - swing * 220 - swingV * 14) * dt;
   swing += swingV * dt;
