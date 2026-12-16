@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Maraca</title>
+<meta name="description" content="Sacude el celular y suena como una maraca.">
+<meta name="theme-color" content="#f5b81f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M15 18h3v13h-3z' fill='%235a2a12'/><ellipse cx='16.5' cy='11' rx='9' ry='10' fill='%23cf2e1e'/></svg>">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: #f5b81f; }
+  #stage {
+    position: fixed; inset: 0; width: 100%; border: 0; padding: max(24px, env(safe-area-inset-top)) 24px max(28px, env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh;
+    background: #f5b81f; color: #3b1608; font: inherit; font-family: system-ui, sans-serif; text-align: center;
+    touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; cursor: pointer;
+  }
+  #stage:focus-visible { outline: 4px solid #3b1608; outline-offset: -10px; }
+  #maraca { height: 62vh; height: 62dvh; min-height: 0; flex: 0 1 auto; will-change: transform; transform-origin: 50% 85%; }
+  #title { display: block; font-size: clamp(30px, 9vmin, 56px); font-weight: 850; letter-spacing: -.02em; line-height: 1.05; }
+  #hint { display: block; margin-top: 10px; font-size: 18px; line-height: 1.4; max-width: 32ch; min-height: 2.8em; text-wrap: balance; }
+  @media (orientation: landscape) and (max-height: 500px) {
+    #stage { flex-direction: row; gap: 8vw; }
+    #maraca { height: 84vh; }
+  }
+</style>
+</head>
+<body>
+<button id="stage" type="button">
+  <svg id="maraca" viewBox="0 0 200 420" aria-hidden="true">
+    <rect x="89" y="205" width="22" height="200" rx="10" fill="#5a2a12"/>
+    <path d="M82 222h36l-4 26H86z" fill="#3b1608"/>
+    <clipPath id="g"><path d="M100 10c52 0 84 44 84 98 0 62-44 112-66 120H82C60 220 16 170 16 108 16 54 48 10 100 10z"/></clipPath>
+    <g clip-path="url(#g)">
+      <path d="M0 0h200v240H0z" fill="#cf2e1e"/>
+      <path d="M0 84q100 34 200 0v52q-100 34-200 0z" fill="#0f6b5c"/>
+      <path d="M0 84q100 34 200 0M0 136q100 34 200 0" fill="none" stroke="#fff3d6" stroke-width="7"/>
+      <polyline points="4,120 20,107 36,129 52,114 68,134 84,118 100,136 116,118 132,134 148,114 164,129 180,107 196,120" fill="none" stroke="#f5b81f" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M60 190q40 14 80 0" fill="none" stroke="#fff3d6" stroke-width="6"/>
+      <path d="M46 70q10-34 40-42" fill="none" stroke="#fff3d6" stroke-width="8" stroke-linecap="round" opacity=".75"/>
+    </g>
+  </svg>
+  <span role="status">
+    <span id="title">Toca para empezar</span>
+    <span id="hint">Después sacude el celular como una maraca.</span>
+  </span>
+</button>
+
+<script>
+const $ = id => document.getElementById(id);
+const stage = $('stage'), maraca = $('maraca');
+const say = (title, hint) => { $('title').textContent = title; $('hint').textContent = hint; };
+const isPhone = matchMedia('(pointer: coarse)').matches;
+
+let ctx, node, starting = false, hasSensor = false, wakeLock;
+let swing = 0, swingV = 0, push = 0;
+
+function feed(x, y, z) {
+  if (node) node.port.postMessage([x, y, z]);
+  push = x;
+}
+
+function onMotion(e) {
+  const a = e.accelerationIncludingGravity;
+  if (!a || a.x === null) return;
+  hasSensor = true;
+  feed(a.x, a.y, a.z);
+}
+
+// Without a motion sensor (a computer), moving the pointer shakes the maraca.
+let last = null;
+function onPointer(e) {
+  if (hasSensor || !node) return;
+  const now = e.timeStamp;
+  if (!last || now - last.t > 100) { last = { t: now, x: e.clientX, y: e.clientY, vx: 0, vy: 0 }; return; }
+  const dt = (now - last.t) / 1000;
+  if (dt < 0.012) return;
+  const m = 0.0004, vx = (e.clientX - last.x) * m / dt, vy = (e.clientY - last.y) * m / dt;
+  feed((vx - last.vx) / dt, 9.8 - (vy - last.vy) / dt, 0);
+  last = { t: now, x: e.clientX, y: e.clientY, vx, vy };
+}
+
+async function keepAwake() {
+  try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {}
+}
+
+async function start() {
+  if (node) { ctx.resume(); return; }
+  if (starting) return;
+  starting = true;
+  try {
+    // iPhone: play even when the silent switch is on.
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+    ctx ??= new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+    const resumed = ctx.resume();
+    // iPhone: must be asked inside the tap, before any await.
+    const asked = typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission
+      ? DeviceMotionEvent.requestPermission().catch(() => 'denied') : 'granted';
+    const permission = await asked;
+    // Chrome can answer 'prompt' and still deliver events, so only a clear no stops here.
+    if (permission === 'denied') {
+      say('Falta el permiso', 'Cierra esta pestaña, vuelve a abrir la página y permite el acceso al movimiento.');
+      return;
+    }
+    await Promise.all([resumed, ctx.audioWorklet.addModule('synth.js')]);
+    node = new AudioWorkletNode(ctx, 'maraca', { numberOfInputs: 0, outputChannelCount: [2] });
+    node.connect(ctx.destination);
+    addEventListener('devicemotion', onMotion);
+    addEventListener('pointermove', onPointer);
+    keepAwake();
+    say('¡Sacúdelo!', 'Sube el volumen y agarra bien el celular.');
+    setTimeout(() => {
+      if (hasSensor) return;
+      if (isPhone) say('No llega el movimiento', 'Abre esta página directamente en Safari o Chrome, no dentro de otra app.');
+      else say('¡Sacúdela!', 'Mueve el mouse rápido de lado a lado. En un celular, sacude el teléfono.');
+    }, 1500);
+  } catch (err) {
+    console.error(err);
+    node = null;
+    say('No se pudo iniciar', 'Toca para intentarlo otra vez. Si sigue igual, actualiza el navegador.');
+  } finally {
+    starting = false;
+  }
+}
+
+stage.addEventListener('click', start);
+document.addEventListener('visibilitychange', () => {
+  if (!node) return;
+  if (document.hidden) ctx.suspend();
+  else { ctx.resume(); keepAwake(); }
+});
+
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+let before = 0;
+(function draw(t) {
+  const dt = Math.min(0.032, (t - before) / 1000 || 0); before = t;
+  const force = Math.max(-40, Math.min(40, push)) * -45;
+  push *= 0.85;
+  swingV += (force - swing * 220 - swingV * 14) * dt;
+  swing += swingV * dt;
+  maraca.style.transform = still.matches ? '' : `rotate(${(12 + Math.max(-38, Math.min(38, swing * 4))).toFixed(2)}deg)`;
+  requestAnimationFrame(draw);
+})(0);
+</script>
+</body>
+</html>
