@@ -12,6 +12,7 @@ const RADIUS = 0.03;      // m, inside of the gourd
 const STEP = 16;          // audio samples per physics step
 const VARIANTS = 24;      // different spots of the shell, each with its own colour
 const MAX_ACCEL = 160;    // m/s²
+const SENSITIVITY = 2;    // maraca: the seeds react twice as strongly as the hand moves, so they hit sooner
 const GAIN = 2.94;        // loudness: how hard the mix pushes into the limiter
 const LOOKAHEAD = 64;     // samples (about 1.3 ms) the limiter sees in advance
 
@@ -22,7 +23,7 @@ class Instrument {
     this.dt = STEP / rate;
     this.target = [0, 9.8, 0];
     this.acc = [0, 0, 0];
-    this.smooth = 1 - Math.exp(-this.dt / 0.004);
+    this.smooth = 1 - Math.exp(-this.dt / 0.0015);
     this.size = 4096;     // ring buffer, longer than one grain plus one block
     this.L = new Float32Array(this.size);
     this.R = new Float32Array(this.size);
@@ -100,7 +101,8 @@ class MaracaSynth extends Instrument {
   step(offset) {
     const { dt, acc, target, smooth } = this;
     for (let k = 0; k < 3; k++) acc[k] += (target[k] - acc[k]) * smooth;
-    const ax = -acc[0] * dt, ay = -acc[1] * dt, az = -acc[2] * dt;
+    const k = SENSITIVITY * dt;
+    const ax = -acc[0] * k, ay = -acc[1] * k, az = -acc[2] * k;
     const drag = 1 - 1.2 * dt;
     for (const s of this.seeds) {
       s.vx = (s.vx + ax) * drag; s.vy = (s.vy + ay) * drag; s.vz = (s.vz + az) * drag;
