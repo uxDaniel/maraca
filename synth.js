@@ -14,6 +14,8 @@ const VARIANTS = 24;      // different spots of the shell, each with its own col
 const MAX_ACCEL = 160;    // m/s²
 const GAIN = 2.94;        // loudness: how hard the mix pushes into the limiter
 const LOOKAHEAD = 64;     // samples (about 1.3 ms) the limiter sees in advance
+const CALM = 6;           // m/s², hand movement that counts as shaking
+const STILL_DRAG = 60;    // 1/s, extra braking of the seeds once the hand stops
 
 // What both instruments share: accelerometer input, mix buffer and limiter.
 class Instrument {
@@ -68,6 +70,17 @@ class MaracaSynth extends Instrument {
   constructor(rate) {
     super(rate);
     this.grains = makeGrains(rate);
+    // Stop detector: how much the hand is moving. It looks at the change of the
+    // acceleration as well as its size, so it stays high through a whole shake, gentle
+    // ones too, and falls within a few milliseconds when the hand stops.
+    this.slow = [0, 9.8, 0];       // gravity, as seen by the phone
+    this.prev = [0, 9.8, 0];
+    this.jerk = [0, 0, 0];
+    this.motion = 0;
+    this.calm = 1;                 // 1 while shaking, towards 0 when the hand is still
+    this.kSlow = 1 - Math.exp(-this.dt / 0.4);
+    this.kJerk = 1 - Math.exp(-this.dt / 0.02);
+    this.kFall = Math.exp(-this.dt / 0.025);
     this.len = this.grains[0][0].length;
     this.seeds = [];
     for (let i = 0; i < SEEDS; i++) {
@@ -84,7 +97,7 @@ class MaracaSynth extends Instrument {
     const bright = Math.min(1, strength * 0.8);
     const v = (Math.random() * VARIANTS) | 0;
     const soft = this.grains[v][0], hard = this.grains[v][1];
-    const amp = GAIN * strength * (Math.random() < 0.5 ? -1 : 1);
+    const amp = GAIN * strength * (0.1 + 0.9 * this.calm) * (Math.random() < 0.5 ? -1 : 1);
     const pan = 0.5 + 0.3 * x / RADIUS;
     const s = amp * (1 - bright), h = amp * bright;
     const l = Math.sqrt(1 - pan), r = Math.sqrt(pan);
@@ -100,8 +113,21 @@ class MaracaSynth extends Instrument {
   step(offset) {
     const { dt, acc, target, smooth } = this;
     for (let k = 0; k < 3; k++) acc[k] += (target[k] - acc[k]) * smooth;
+    let dev = 0, jerk = 0;
+    for (let k = 0; k < 3; k++) {
+      this.slow[k] += (acc[k] - this.slow[k]) * this.kSlow;
+      this.jerk[k] += ((acc[k] - this.prev[k]) / dt - this.jerk[k]) * this.kJerk;
+      this.prev[k] = acc[k];
+      dev += (acc[k] - this.slow[k]) ** 2;
+      jerk += this.jerk[k] ** 2;
+    }
+    // A shake at about 3 Hz gives the same value at every point of the stroke.
+    const m = Math.sqrt(dev + jerk / 360);
+    this.motion = Math.max(m, this.motion * this.kFall);
+    this.calm = Math.min(1, this.motion / CALM);
     const ax = -acc[0] * dt, ay = -acc[1] * dt, az = -acc[2] * dt;
-    const drag = 1 - 1.2 * dt;
+    // When the hand stops, the seeds settle quickly instead of falling in one late rattle.
+    const drag = 1 - (1.2 + STILL_DRAG * (1 - this.calm)) * dt;
     for (const s of this.seeds) {
       s.vx = (s.vx + ax) * drag; s.vy = (s.vy + ay) * drag; s.vz = (s.vz + az) * drag;
       s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
@@ -117,16 +143,16 @@ class MaracaSynth extends Instrument {
       if (vn > 0.1) {
         this.hit(s.mass * Math.pow(vn, 1.2), nx * RADIUS, when);
         // Seeds are rough: they bounce a little, and in a slightly random direction.
-        const e = vn * (0.14 + 0.5 * Math.random()), j = vn * 0.7;
-        s.vx = tx * 0.90 - nx * e + (Math.random() - 0.5) * j;
-        s.vy = ty * 0.90 - ny * e + (Math.random() - 0.5) * j;
-        s.vz = tz * 0.90 - nz * e + (Math.random() - 0.5) * j;
+        const e = vn * (0.15 + 0.6 * Math.random()), j = vn * 0.7;
+        s.vx = tx * 0.93 - nx * e + (Math.random() - 0.5) * j;
+        s.vy = ty * 0.93 - ny * e + (Math.random() - 0.5) * j;
+        s.vz = tz * 0.93 - nz * e + (Math.random() - 0.5) * j;
       } else {
         // In contact: the seed slides and rolls, with small random ticks.
         if (vt > 0.04 && Math.random() < vt * 500 * dt) {
           this.hit(s.mass * 0.25 * Math.pow(vt, 1.2) * Math.random(), nx * RADIUS, when);
         }
-        const f = 1 - 18 * dt;
+        const f = 1 - 11 * dt;
         s.vx = tx * f; s.vy = ty * f; s.vz = tz * f;
       }
     }
