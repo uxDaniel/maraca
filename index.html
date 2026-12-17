@@ -154,7 +154,7 @@ async function start() {
       say('Falta el permiso', 'Cierra esta pestaña, vuelve a abrir la página y permite el acceso al movimiento.');
       return;
     }
-    await Promise.all([resumed, ctx.audioWorklet.addModule('synth.js')]);
+    await Promise.all([resumed, ctx.audioWorklet.addModule('synth.js?v=3')]);
     node = new AudioWorkletNode(ctx, 'maraca', { numberOfInputs: 0, outputChannelCount: [2] });
     node.connect(ctx.destination);
     addEventListener('devicemotion', onMotion);

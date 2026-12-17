@@ -12,6 +12,8 @@ const STEP = 16;          // audio samples per physics step
 const VARIANTS = 24;      // different spots of the shell, each with its own colour
 const MAX_ACCEL = 160;    // m/s²
 const GAIN = 0.42;
+const DRIVE = 7;          // loudness: how hard the mix pushes into the limiter
+const LOOKAHEAD = 64;     // samples (about 1.3 ms) the limiter sees in advance
 
 class MaracaSynth {
   constructor(rate) {
@@ -26,7 +28,11 @@ class MaracaSynth {
     this.L = new Float32Array(this.size);
     this.R = new Float32Array(this.size);
     this.pos = 0;
-    this.fade = -0.4 * rate;  // silent while the seeds first drop into place
+    this.env = 0;
+    this.release = Math.exp(-1 / (0.03 * rate));
+    this.attack = 1 - Math.exp(-4 / LOOKAHEAD);
+    this.gain = 1;
+    this.fade = -0.7 * rate;  // silent while the seeds first drop into place
     this.seeds = [];
     for (let i = 0; i < SEEDS; i++) {
       this.seeds.push({
@@ -52,7 +58,7 @@ class MaracaSynth {
     const pan = 0.5 + 0.3 * x / RADIUS;
     const s = amp * (1 - bright), h = amp * bright;
     const l = Math.sqrt(1 - pan), r = Math.sqrt(pan);
-    let p = (this.pos + offset) & (this.size - 1);
+    let p = (this.pos + LOOKAHEAD + offset) & (this.size - 1);
     for (let i = 0; i < this.len; i++) {
       const y = s * soft[i] + h * hard[i];
       this.L[p] += y * l;
@@ -90,7 +96,7 @@ class MaracaSynth {
         if (vt > 0.04 && Math.random() < vt * 500 * dt) {
           this.hit(s.mass * 0.25 * Math.pow(vt, 1.2) * Math.random(), nx * RADIUS, when);
         }
-        const f = 1 - 5 * dt;
+        const f = 1 - 11 * dt;
         s.vx = tx * f; s.vy = ty * f; s.vz = tz * f;
       }
     }
@@ -99,21 +105,30 @@ class MaracaSynth {
   render(left, right) {
     const n = left.length;
     for (let o = 0; o < n; o += STEP) this.step(o);
-    let peak = 0;
+    const mask = this.size - 1;
     for (let i = 0; i < n; i++) {
-      const p = this.pos;
-      // Soft limit: hard shakes get denser, not distorted.
-      const g = this.fade < 0 ? 0 : 1;
-      if (g === 0) this.fade++;
-      left[i] = g * Math.tanh(this.L[p]);
-      right[i] = g * Math.tanh(this.R[p]);
-      const a = Math.abs(left[i]);
-      if (a > peak) peak = a;
+      // Limiter: turns the gain down just before a peak, so the mix can be loud without
+      // harsh clipping. The soft clip only catches what is left.
+      const p = this.pos, ahead = (p + LOOKAHEAD) & mask;
+      const level = DRIVE * Math.max(Math.abs(this.L[ahead]), Math.abs(this.R[ahead]));
+      this.env = Math.max(level, this.env * this.release);
+      const want = this.env > 1 ? 1 / this.env : 1;
+      this.gain += (want - this.gain) * (want < this.gain ? this.attack : 0.02);
+      const g = this.fade < 0 ? 0 : DRIVE * this.gain;
+      if (this.fade < 0) this.fade++;
+      left[i] = softClip(g * this.L[p]);
+      right[i] = softClip(g * this.R[p]);
       this.L[p] = 0; this.R[p] = 0;
-      this.pos = (p + 1) & (this.size - 1);
+      this.pos = (p + 1) & mask;
     }
-    return peak;
   }
+}
+
+// Clean up to 0.7, then bends smoothly towards full scale.
+function softClip(x) {
+  const a = Math.abs(x);
+  if (a <= 0.7) return x;
+  return Math.sign(x) * (0.7 + 0.29 * Math.tanh((a - 0.7) / 0.29));
 }
 
 // Two versions (soft = duller, hard = full) of every shell spot, at the device's rate.
