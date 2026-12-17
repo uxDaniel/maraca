@@ -136,6 +136,16 @@ function count(what) {
 count('visitas');
 let shaken = false;
 
+// Diagnosis: open the page with ?debug to see the audio delay and the sensor rate.
+const debug = new URLSearchParams(location.search).has('debug');
+let events = 0;
+if (debug) setInterval(() => {
+  if (!ctx) return;
+  const ms = v => v === undefined ? '?' : Math.round(v * 1000);
+  $('hint').textContent = `Audio: ${ms(ctx.baseLatency)} + ${ms(ctx.outputLatency)} ms · ${ctx.sampleRate} Hz · sensor: ${events} eventos/s`;
+  events = 0;
+}, 1000);
+
 let ctx, node, starting = false, hasSensor = false, wakeLock;
 let instrument = 'maraca', hit = 0;
 let swing = 0, swingV = 0, push = 0;
@@ -149,6 +159,7 @@ function onMotion(e) {
   const a = e.accelerationIncludingGravity;
   if (!a || a.x === null) return;
   hasSensor = true;
+  events++;
   feed(a.x, a.y, a.z);
   if (!shaken && Math.hypot(a.x, a.y, a.z) > 20) { shaken = true; count('sacudidas'); }
 }
@@ -204,7 +215,7 @@ async function start() {
       say('Falta el permiso', 'Cierra esta pestaña, vuelve a abrir la página y permite el acceso al movimiento.');
       return;
     }
-    await Promise.all([resumed, ctx.audioWorklet.addModule('synth.js?v=6')]);
+    await Promise.all([resumed, ctx.audioWorklet.addModule('synth.js?v=7')]);
     node = new AudioWorkletNode(ctx, 'instrumentos', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { instrument } });
     node.connect(ctx.destination);
     addEventListener('devicemotion', onMotion);
