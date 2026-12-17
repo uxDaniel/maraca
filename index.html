@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Maraca</title>
-<meta name="description" content="Sacude el celular y suena como una maraca.">
+<title>Maraca y pandereta</title>
+<meta name="description" content="Sacude el celular y suena como una maraca o una pandereta.">
 <meta name="theme-color" content="#0d1b45">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M15 18h3v13h-3z' fill='%238a4a1f'/><ellipse cx='16.5' cy='11' rx='9' ry='10' fill='%23ce1126'/><path d='M8 10h17v4H8z' fill='%23fcd116'/></svg>">
@@ -12,15 +12,28 @@
   * { box-sizing: border-box; margin: 0; }
   html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: #0d1b45; }
   #stage {
-    position: fixed; inset: 0; width: 100%; border: 0; padding: calc(74px + env(safe-area-inset-top)) 24px calc(128px + env(safe-area-inset-bottom));
+    position: fixed; inset: 0; width: 100%; border: 0; padding: calc(142px + env(safe-area-inset-top)) 24px calc(128px + env(safe-area-inset-bottom));
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; overflow: hidden;
     background: linear-gradient(#0d1b45, #23306b 62%, #3d3a78); color: #fff3d6; font: inherit; font-family: system-ui, sans-serif; text-align: center;
     touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; cursor: pointer;
   }
   #stage:focus-visible { outline: 4px solid #fcd116; outline-offset: -10px; }
-  #maraca { position: relative; height: 54vh; height: 54dvh; min-height: 0; flex: 0 1 auto; will-change: transform; transform-origin: 50% 85%; }
+  .art { position: relative; max-width: 100%; height: 48vh; height: 48dvh; min-height: 0; flex: 0 1 auto; will-change: transform; }
   #title { display: block; font-size: clamp(30px, 9vmin, 56px); font-weight: 850; letter-spacing: -.02em; line-height: 1.05; }
   #hint { display: block; margin-top: 10px; font-size: 18px; line-height: 1.4; max-width: 32ch; min-height: 2.8em; text-wrap: balance; }
+  #maraca { transform-origin: 50% 85%; }
+  #pandereta { height: 42vh; height: 42dvh; }
+  .art[hidden] { display: none; }
+  #switch {
+    position: fixed; z-index: 1; top: calc(84px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+    display: flex; padding: 4px; border: 0; border-radius: 999px; background: #071029;
+  }
+  #switch button {
+    min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: none; color: #fff3d6;
+    font: 650 17px system-ui, sans-serif; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  }
+  #switch button[aria-pressed=true] { background: #fcd116; color: #1c120c; }
+  #switch button:focus-visible { outline: 3px solid #fff3d6; outline-offset: 2px; }
   #words { position: relative; }
   .row { position: absolute; left: 50%; display: flex; transform: translateX(-50%); pointer-events: none; }
   .row svg { flex: none; display: block; }
@@ -38,6 +51,8 @@
   @media (orientation: landscape) and (max-height: 500px) {
     #stage { flex-direction: row; gap: 8vw; padding-block: 40px 20px; }
     #maraca { height: 78vh; }
+    #pandereta { height: 64vh; }
+    #switch { top: auto; bottom: calc(14px + env(safe-area-inset-bottom)); }
     #faroles { display: none; }
   }
 </style>
@@ -60,6 +75,10 @@
     <path d="M3 94h56v8H3z" fill="currentColor"/>
   </symbol>
 </svg>
+<div id="switch" role="group" aria-label="Instrumento">
+  <button type="button" data-instrument="maraca" aria-pressed="true">Maraca</button>
+  <button type="button" data-instrument="pandereta" aria-pressed="false">Pandereta</button>
+</div>
 <button id="stage" type="button">
   <svg id="hills" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true">
     <path d="M0 90L60 40l50 38 62-70 70 78 46-36 60 44 52-30v136H0z" fill="#1b2a5e"/>
@@ -68,7 +87,7 @@
   </svg>
   <span id="lights" class="row" aria-hidden="true"></span>
   <span id="faroles" class="row" aria-hidden="true"></span>
-  <svg id="maraca" viewBox="0 0 200 420" aria-hidden="true">
+  <svg id="maraca" class="art" viewBox="0 0 200 420" aria-hidden="true">
     <rect x="89" y="205" width="22" height="200" rx="10" fill="#8a4a1f"/>
     <clipPath id="g"><path d="M100 10c52 0 84 44 84 98 0 62-44 112-66 120H82C60 220 16 170 16 108 16 54 48 10 100 10z"/></clipPath>
     <g clip-path="url(#g)">
@@ -82,6 +101,15 @@
     <path d="M100 232C70 200 42 206 44 232s30 28 56 0zM100 232c30-32 58-26 56 0s-30 28-56 0z" fill="#12a066"/>
     <rect x="88" y="219" width="24" height="26" rx="8" fill="#fcd116"/>
   </svg>
+  <svg id="pandereta" class="art" viewBox="0 0 360 400" aria-hidden="true" hidden>
+    <path d="M150 320l-34 74 20-5 12 14 24-78z" fill="#fcd116"/><path d="M170 322l-8 78 18-12 18 12-8-78z" fill="#2f6fe0"/><path d="M188 325l24 78 12-14 20 5-34-74z" fill="#ef2b3d"/>
+    <circle cx="180" cy="180" r="153" fill="none" stroke="#ce1126" stroke-width="44"/>
+    <circle cx="180" cy="180" r="174" fill="none" stroke="#fcd116" stroke-width="4"/>
+    <g fill="#4a0710"><rect x="-27" y="-166" width="54" height="26" rx="6" transform="translate(180 180) rotate(22.5)"/><rect x="-27" y="-166" width="54" height="26" rx="6" transform="translate(180 180) rotate(67.5)"/><rect x="-27" y="-166" width="54" height="26" rx="6" transform="translate(180 180) rotate(112.5)"/><rect x="-27" y="-166" width="54" height="26" rx="6" transform="translate(180 180) rotate(157.5)"/><rect x="-27" y="-166" width="54" height="26" rx="6" transform="translate(180 180) rotate(202.5)"/><rect x="-27" y="-166" width="54" height="26" rx="6" transform="translate(180 180) rotate(247.5)"/><rect x="-27" y="-166" width="54" height="26" rx="6" transform="translate(180 180) rotate(292.5)"/><rect x="-27" y="-166" width="54" height="26" rx="6" transform="translate(180 180) rotate(337.5)"/></g>
+    <g transform="translate(180 180) rotate(22.5)"><g class="jingle"><ellipse cx="-6" cy="-153" rx="7" ry="21" fill="#e0a21b"/><ellipse cx="6" cy="-153" rx="7" ry="21" fill="#ffd95a"/><ellipse cx="6" cy="-153" rx="2" ry="6" fill="#a86f0c"/></g></g><g transform="translate(180 180) rotate(67.5)"><g class="jingle"><ellipse cx="-6" cy="-153" rx="7" ry="21" fill="#e0a21b"/><ellipse cx="6" cy="-153" rx="7" ry="21" fill="#ffd95a"/><ellipse cx="6" cy="-153" rx="2" ry="6" fill="#a86f0c"/></g></g><g transform="translate(180 180) rotate(112.5)"><g class="jingle"><ellipse cx="-6" cy="-153" rx="7" ry="21" fill="#e0a21b"/><ellipse cx="6" cy="-153" rx="7" ry="21" fill="#ffd95a"/><ellipse cx="6" cy="-153" rx="2" ry="6" fill="#a86f0c"/></g></g><g transform="translate(180 180) rotate(157.5)"><g class="jingle"><ellipse cx="-6" cy="-153" rx="7" ry="21" fill="#e0a21b"/><ellipse cx="6" cy="-153" rx="7" ry="21" fill="#ffd95a"/><ellipse cx="6" cy="-153" rx="2" ry="6" fill="#a86f0c"/></g></g><g transform="translate(180 180) rotate(202.5)"><g class="jingle"><ellipse cx="-6" cy="-153" rx="7" ry="21" fill="#e0a21b"/><ellipse cx="6" cy="-153" rx="7" ry="21" fill="#ffd95a"/><ellipse cx="6" cy="-153" rx="2" ry="6" fill="#a86f0c"/></g></g><g transform="translate(180 180) rotate(247.5)"><g class="jingle"><ellipse cx="-6" cy="-153" rx="7" ry="21" fill="#e0a21b"/><ellipse cx="6" cy="-153" rx="7" ry="21" fill="#ffd95a"/><ellipse cx="6" cy="-153" rx="2" ry="6" fill="#a86f0c"/></g></g><g transform="translate(180 180) rotate(292.5)"><g class="jingle"><ellipse cx="-6" cy="-153" rx="7" ry="21" fill="#e0a21b"/><ellipse cx="6" cy="-153" rx="7" ry="21" fill="#ffd95a"/><ellipse cx="6" cy="-153" rx="2" ry="6" fill="#a86f0c"/></g></g><g transform="translate(180 180) rotate(337.5)"><g class="jingle"><ellipse cx="-6" cy="-153" rx="7" ry="21" fill="#e0a21b"/><ellipse cx="6" cy="-153" rx="7" ry="21" fill="#ffd95a"/><ellipse cx="6" cy="-153" rx="2" ry="6" fill="#a86f0c"/></g></g>
+    <circle cx="180" cy="180" r="130" fill="#f6e3b4" stroke="#fcd116" stroke-width="5"/>
+    <g transform="translate(180 180)"><path d="M0 0C-30 -36 -24 -73 0 -104C24 -73 30 -36 0 0z" fill="#0c7a4d" transform="rotate(36)"/><path d="M0 0C-30 -36 -24 -73 0 -104C24 -73 30 -36 0 0z" fill="#0c7a4d" transform="rotate(108)"/><path d="M0 0C-30 -36 -24 -73 0 -104C24 -73 30 -36 0 0z" fill="#0c7a4d" transform="rotate(180)"/><path d="M0 0C-30 -36 -24 -73 0 -104C24 -73 30 -36 0 0z" fill="#0c7a4d" transform="rotate(252)"/><path d="M0 0C-30 -36 -24 -73 0 -104C24 -73 30 -36 0 0z" fill="#0c7a4d" transform="rotate(324)"/><path d="M0 0C-27 -29 -22 -59 0 -84C22 -59 27 -29 0 0z" fill="#b30d20" transform="rotate(30)"/><path d="M0 0C-27 -29 -22 -59 0 -84C22 -59 27 -29 0 0z" fill="#b30d20" transform="rotate(90)"/><path d="M0 0C-27 -29 -22 -59 0 -84C22 -59 27 -29 0 0z" fill="#b30d20" transform="rotate(150)"/><path d="M0 0C-27 -29 -22 -59 0 -84C22 -59 27 -29 0 0z" fill="#b30d20" transform="rotate(210)"/><path d="M0 0C-27 -29 -22 -59 0 -84C22 -59 27 -29 0 0z" fill="#b30d20" transform="rotate(270)"/><path d="M0 0C-27 -29 -22 -59 0 -84C22 -59 27 -29 0 0z" fill="#b30d20" transform="rotate(330)"/><path d="M0 0C-22 -22 -18 -43 0 -62C18 -43 22 -22 0 0z" fill="#e0233a" transform="rotate(0)"/><path d="M0 0C-22 -22 -18 -43 0 -62C18 -43 22 -22 0 0z" fill="#e0233a" transform="rotate(60)"/><path d="M0 0C-22 -22 -18 -43 0 -62C18 -43 22 -22 0 0z" fill="#e0233a" transform="rotate(120)"/><path d="M0 0C-22 -22 -18 -43 0 -62C18 -43 22 -22 0 0z" fill="#e0233a" transform="rotate(180)"/><path d="M0 0C-22 -22 -18 -43 0 -62C18 -43 22 -22 0 0z" fill="#e0233a" transform="rotate(240)"/><path d="M0 0C-22 -22 -18 -43 0 -62C18 -43 22 -22 0 0z" fill="#e0233a" transform="rotate(300)"/><g fill="#fcd116"><circle r="8"/><circle cx="12" cy="-6" r="5"/><circle cx="-12" cy="-5" r="5"/><circle cx="1" cy="13" r="5"/></g></g>
+  </svg>
   <span role="status" id="words">
     <span id="title">Toca para empezar</span>
     <span id="hint">Sacude el celular y arranca la novena.</span>
@@ -90,8 +118,13 @@
 
 <script>
 const $ = id => document.getElementById(id);
-const stage = $('stage'), maraca = $('maraca');
+const stage = $('stage'), arts = { maraca: $('maraca'), pandereta: $('pandereta') };
+const jingles = document.querySelectorAll('.jingle');
 const say = (title, hint) => { $('title').textContent = title; $('hint').textContent = hint; };
+const hints = {
+  maraca: 'Sube el volumen, agarra bien el celular y sacúdelo.',
+  pandereta: 'Sube el volumen. Sacude el celular o golpea la pantalla.',
+};
 const isPhone = matchMedia('(pointer: coarse)').matches;
 
 // Visit counter: adds one to a number, sends no data about the visitor. See README.md.
@@ -104,6 +137,7 @@ count('visitas');
 let shaken = false;
 
 let ctx, node, starting = false, hasSensor = false, wakeLock;
+let instrument = 'maraca', hit = 0;
 let swing = 0, swingV = 0, push = 0;
 
 function feed(x, y, z) {
@@ -136,6 +170,22 @@ async function keepAwake() {
   try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {}
 }
 
+let waited = false;
+function ready() {
+  if (hasSensor || !waited) say('¡Tutaina, tuturumá!', hints[instrument]);
+  else if (isPhone) say('No llega el movimiento', 'Abre esta página directamente en Safari o Chrome, no dentro de otra app.');
+  else say('¡Sacúdela!', instrument === 'pandereta' ? 'Mueve el mouse rápido de lado a lado, o haz clic para golpearla.'
+    : 'Mueve el mouse rápido de lado a lado. En un celular, sacude el teléfono.');
+}
+
+function choose(name) {
+  instrument = name;
+  for (const key in arts) arts[key].toggleAttribute('hidden', key !== name);
+  document.querySelectorAll('#switch button').forEach(b => b.setAttribute('aria-pressed', b.dataset.instrument === name));
+  try { history.replaceState(null, '', name === 'maraca' ? location.pathname + location.search : '#' + name); } catch {}
+  if (node) { node.port.postMessage({ instrument: name }); ctx.resume(); ready(); }
+}
+
 async function start() {
   if (node) { ctx.resume(); return; }
   if (starting) return;
@@ -154,18 +204,14 @@ async function start() {
       say('Falta el permiso', 'Cierra esta pestaña, vuelve a abrir la página y permite el acceso al movimiento.');
       return;
     }
-    await Promise.all([resumed, ctx.audioWorklet.addModule('synth.js?v=3')]);
-    node = new AudioWorkletNode(ctx, 'maraca', { numberOfInputs: 0, outputChannelCount: [2] });
+    await Promise.all([resumed, ctx.audioWorklet.addModule('synth.js?v=4')]);
+    node = new AudioWorkletNode(ctx, 'instrumentos', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { instrument } });
     node.connect(ctx.destination);
     addEventListener('devicemotion', onMotion);
     addEventListener('pointermove', onPointer);
     keepAwake();
-    say('¡Tutaina, tuturumá!', 'Sube el volumen, agarra bien el celular y sacúdelo.');
-    setTimeout(() => {
-      if (hasSensor) return;
-      if (isPhone) say('No llega el movimiento', 'Abre esta página directamente en Safari o Chrome, no dentro de otra app.');
-      else say('¡Sacúdela!', 'Mueve el mouse rápido de lado a lado. En un celular, sacude el teléfono.');
-    }, 1500);
+    ready();
+    setTimeout(() => { waited = true; ready(); }, 1500);
   } catch (err) {
     console.error(err);
     node = null;
@@ -176,6 +222,16 @@ async function start() {
 }
 
 stage.addEventListener('click', start);
+// The pandereta has a skin: touching the screen strikes it. Pointerdown keeps the delay short.
+function strike() {
+  if (!node || instrument !== 'pandereta') return;
+  node.port.postMessage({ tap: 1 });
+  hit = 1;
+}
+stage.addEventListener('pointerdown', strike);
+stage.addEventListener('keydown', e => { if (!e.repeat && (e.key === ' ' || e.key === 'Enter')) strike(); });
+$('switch').addEventListener('click', e => { const b = e.target.closest('button'); if (b) choose(b.dataset.instrument); });
+if (location.hash === '#pandereta') choose('pandereta');
 document.addEventListener('visibilitychange', () => {
   if (!node) return;
   if (document.hidden) ctx.suspend();
@@ -206,7 +262,16 @@ let before = 0, glow = 0;
   push *= 0.85;
   swingV += (force - swing * 220 - swingV * 14) * dt;
   swing += swingV * dt;
-  maraca.style.transform = still.matches ? '' : `rotate(${(12 + Math.max(-38, Math.min(38, swing * 4))).toFixed(2)}deg)`;
+  hit *= 0.82;
+  const turn = Math.max(-38, Math.min(38, swing * 4));
+  if (!still.matches) {
+    if (instrument === 'maraca') arts.maraca.style.transform = `rotate(${(12 + turn).toFixed(2)}deg)`;
+    else {
+      arts.pandereta.style.transform = `rotate(${(-8 + turn * 0.6).toFixed(2)}deg) scale(${(1 - hit * 0.06).toFixed(3)})`;
+      const rattle = Math.min(1, Math.max(glow, hit)) * 5;
+      if (rattle > 0.1) jingles.forEach(j => j.setAttribute('transform', `translate(${((Math.random() - 0.5) * 2 * rattle).toFixed(1)} 0)`));
+    }
+  }
   requestAnimationFrame(draw);
 })(0);
 </script>
