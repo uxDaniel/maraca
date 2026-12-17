@@ -117,16 +117,16 @@ class MaracaSynth extends Instrument {
       if (vn > 0.1) {
         this.hit(s.mass * Math.pow(vn, 1.2), nx * RADIUS, when);
         // Seeds are rough: they bounce a little, and in a slightly random direction.
-        const e = vn * (0.15 + 0.6 * Math.random()), j = vn * 0.7;
-        s.vx = tx * 0.93 - nx * e + (Math.random() - 0.5) * j;
-        s.vy = ty * 0.93 - ny * e + (Math.random() - 0.5) * j;
-        s.vz = tz * 0.93 - nz * e + (Math.random() - 0.5) * j;
+        const e = vn * (0.14 + 0.5 * Math.random()), j = vn * 0.7;
+        s.vx = tx * 0.90 - nx * e + (Math.random() - 0.5) * j;
+        s.vy = ty * 0.90 - ny * e + (Math.random() - 0.5) * j;
+        s.vz = tz * 0.90 - nz * e + (Math.random() - 0.5) * j;
       } else {
         // In contact: the seed slides and rolls, with small random ticks.
         if (vt > 0.04 && Math.random() < vt * 500 * dt) {
           this.hit(s.mass * 0.25 * Math.pow(vt, 1.2) * Math.random(), nx * RADIUS, when);
         }
-        const f = 1 - 11 * dt;
+        const f = 1 - 18 * dt;
         s.vx = tx * f; s.vy = ty * f; s.vz = tz * f;
       }
     }
